@@ -19,7 +19,7 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
-    
+
     - name: Set Version Environment Variable
       shell: bash
       run: |
@@ -33,7 +33,7 @@ jobs:
 
     - name: Compile Code (Ubuntu)
       if: matrix.os == 'ubuntu-latest'
-      run: make TARGET=thom--${{ env.VERSION }}-linux-avx2
+      run: make TARGET=thom-${{ env.VERSION }}-linux-avx2
 
     - name: Upload Artifact to Workflow
       uses: actions/upload-artifact@v4
@@ -51,7 +51,7 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
-      
+
     - name: Set Version Environment Variable
       shell: bash
       run: |
