@@ -13,7 +13,7 @@ class FEN():
 fen_regex = re.compile(r"(.*?) ;D1 (\d+) ;D2 (\d+) ;D3 (\d+) ;D4 (\d+) ;D5 (\d+) ;D6 (\d+)")
 
 
-def getFENList(fen_path):
+def get_fen_list(fen_path):
     fen_list = []
     with open(fen_path, "r", encoding="utf-8") as file:
         for line in file:

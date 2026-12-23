@@ -14,28 +14,21 @@ class EngineProcess:
             bufsize=1)
 
         self.send_command(f"uci\n")
-        self.send_command(f"setoption name Hash value 4\n")
         self.send_command(f"isready\n")
 
         output = self.read_until("readyok")
-        history_regex_list = [
-            re.compile(r"name history_bonus_scale type spin default (\d+)"),
-            re.compile(r"name history_bonus_offset type spin default (\d+)"),
-            re.compile(r"name history_penalty_scale type spin default (\d+)"),
-            re.compile(r"name history_penalty_offset type spin default (\d+)"),
-            re.compile(r"name capture_history_bonus_scale type spin default (\d+)"),
-            re.compile(r"name capture_history_bonus_offset type spin default (\d+)"),
-            re.compile(r"name capture_history_penalty_scale type spin default (\d+)"),
-            re.compile(r"name capture_history_penalty_offset type spin default (\d+)")
-        ]
+        spin_regex = re.compile(r"option name (?P<name>.+?) type spin default (?P<default>-?\d+) min (?P<min>-?\d+) max (?P<max>-?\d+)\.?")
 
+        self.options: dict[str, int] = {}
 
-        self.default_history_values = np.zeros(8, dtype=np.float32)
         for line in output:
-            for index, regex_line in enumerate(history_regex_list):
-                info = regex_line.search(line)
-                if info:
-                    self.default_history_values[index] = float(info.group(1))
+            match = spin_regex.match(line)
+            if match is not None:
+                self.options[match["name"]] = {
+                    "default": int(match["default"]),
+                    "min": int(match["min"]),
+                    "max": int(match["max"]),
+                }
 
     def send_command(self, cmd):
         self.process.stdin.write(cmd)
@@ -52,18 +45,12 @@ class EngineProcess:
                 break
         return output_lines
 
-    def updateHistories(self, values):
-        self.process.stdin.write(f"setoption name history_bonus_scale value {values[0]}\n")
-        self.process.stdin.write(f"setoption name history_bonus_offset value {values[1]}\n")
-        self.process.stdin.write(f"setoption name history_penalty_scale value {values[2]}\n")
-        self.process.stdin.write(f"setoption name history_penalty_offset value {values[3]}\n")
-        self.process.stdin.write(f"setoption name capture_history_bonus_scale value {values[4]}\n")
-        self.process.stdin.write(f"setoption name capture_history_bonus_offset value {values[5]}\n")
-        self.process.stdin.write(f"setoption name capture_history_penalty_scale value {values[6]}\n")
-        self.process.stdin.write(f"setoption name capture_history_penalty_offset value {values[7]}\n")
+    def update_values(self, option_names, values):
+        for i, (name, value) in enumerate(zip(option_names, values)):
+            self.process.stdin.write(f"setoption name {option_names[i]} value {values[i]}\n")
         self.process.stdin.flush()
 
-    def setFEN(self, fen, move_list=None):
+    def set_fen(self, fen, move_list=None):
         cmd = f"position fen {fen}"
         if move_list is not None and len(move_list) > 0:
             cmd += " moves"
@@ -73,7 +60,7 @@ class EngineProcess:
         self.process.stdin.flush()
         return cmd
 
-    def getFEN(self):
+    def get_fen(self):
         self.send_command("print\n")
         output_lines = self.read_until("FEN")
         fen_info = fen_regex.search(output_lines[-1])

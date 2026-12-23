@@ -103,6 +103,7 @@ typedef struct thread_context {
 
 			uint64_t extension_overflow;
 			uint64_t singular_searches;
+			uint64_t singular_from_pseudo;
 			uint64_t triple_extensions;
 			uint64_t double_extensions;
 			uint64_t single_extensions;
@@ -122,7 +123,7 @@ typedef struct thread_context {
 			uint64_t nmp_prunes;
 		};
 
-		uint8_t raw_search_data[24 * sizeof(uint64_t)];
+		uint8_t raw_search_data[25 * sizeof(uint64_t)];
 	};
 	#endif
 } thread_context;

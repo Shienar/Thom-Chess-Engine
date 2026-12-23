@@ -21,7 +21,7 @@ with open(TARGET_FILE, "w", encoding="utf-8") as output_file:
                 continue
 
             fen = line.rstrip()
-            engine.setFEN(fen)
+            engine.set_fen(fen)
             for depth in range(1, 6):
                 engine.send_command(f"perft {depth}\n")
                 line = engine.process.stdout.readline()

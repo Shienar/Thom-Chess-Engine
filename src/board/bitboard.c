@@ -373,7 +373,7 @@ void load_fen_string_to_board(bitboard *board, const char *fen_string, repetitio
 	}
 }
 
-void piece_print(char board_array[8][9], uint64_t piece, char print_char)
+void piece_print(char board_array[8][8], uint64_t piece, char print_char)
 {
 	while (piece) {
 		int square = __builtin_ctzll(piece);
@@ -390,8 +390,8 @@ void board_print(bitboard *board)
 	int last_move_start_square = -1;
 	int last_move_end_square = -1;
 
-	//8 rows x (8 columns of spaces + null terminator)
-	char board_array[8][9] = {"		\0", "		\0", "		\0", "		\0", "		\0", "		\0", "		\0", "		\0"};
+	char board_array[8][8];
+	memset(&board_array[0][0], ' ', sizeof(board_array));
 
 	piece_print(board_array, board->pieces[WHITE_PAWN], 'p');
 	piece_print(board_array, board->pieces[BLACK_PAWN], 'P');
@@ -411,9 +411,9 @@ void board_print(bitboard *board)
 	piece_print(board_array, board->pieces[WHITE_KING], 'k');
 	piece_print(board_array, board->pieces[BLACK_KING], 'K');
 
-	printf(TEXT_BOLD "\t\t%% - - - - - - - - - - %%\n\t\t|					 |\n" TEXT_NONE);
+	printf(TEXT_BOLD "%% - - - - - - - - - - %%\n|%*c|\n" TEXT_NONE, 21, ' ');
 	for (int row = 7; row >= 0; row--) {
-		printf(TEXT_BOLD "\t\t%d   ", row+1);
+		printf(TEXT_BOLD "%d   ", row+1);
 		for (int column = 0; column <= 7; column++) {
 			if (board_array[row][column] < 91 && board_array[row][column] > 64) {
 				if (8 * row + column == last_move_start_square)
@@ -445,9 +445,9 @@ void board_print(bitboard *board)
 				printf("%c ", board_array[row][column]);
 			}
 		}
-		printf(TEXT_NONE TEXT_BOLD"  |" TEXT_NONE "\n ");
+		printf(TEXT_NONE TEXT_BOLD"  |" TEXT_NONE "\n");
 	}
-	printf(TEXT_BOLD "\t\t|					 |\n \t\t%% - a b c d e f g h - %%\n" TEXT_NONE);
+	printf(TEXT_BOLD "|%*c|\n %% - a b c d e f g h - %%\n" TEXT_NONE, 21, ' ');
 
 	char fen[128] = {'\0'};
 
@@ -458,13 +458,14 @@ void board_print(bitboard *board)
 
 void bitmask_print(uint64_t mask, char fill)
 {
-	char board_array[8][9] = {"		\0", "		\0", "		\0", "		\0", "		\0", "		\0", "		\0", "		\0"};
+	char board_array[8][8];
+	memset(&board_array[0][0], ' ', sizeof(board_array));
 
 	piece_print(board_array, mask, fill);
 	printf("\nMask: 0x%016" PRIx64 "\n", mask);
-	printf(TEXT_BOLD "\t\t%% - - - - - - - - - - %%\n\t\t|					 |\n" TEXT_NONE);
+	printf(TEXT_BOLD "%% - - - - - - - - - - %%\n|%*c|\n" TEXT_NONE, 21, ' ');
 	for (int row = 7; row >= 0; row--) {
-		printf(TEXT_BOLD "\t\t%d   ", row+1);
+		printf(TEXT_BOLD "%d   ", row+1);
 		for (int column = 0; column <= 7; column++) {
 			if (board_array[row][column] < 91 && board_array[row][column] > 64) {
 				if ((column + row)&1)
@@ -483,7 +484,7 @@ void bitmask_print(uint64_t mask, char fill)
 				printf("%c ", board_array[row][column]);
 			}
 		}
-		printf(TEXT_NONE TEXT_BOLD"  |" TEXT_NONE "\n ");
+		printf(TEXT_NONE TEXT_BOLD"  |" TEXT_NONE "\n");
 	}
-	printf(TEXT_BOLD "\t\t|					 |\n \t\t%% - a b c d e f g h - %%\n" TEXT_NONE);
+	printf(TEXT_BOLD "|%*c|\n %% - a b c d e f g h - %%\n" TEXT_NONE, 21, ' ');
 }

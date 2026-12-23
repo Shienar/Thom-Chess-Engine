@@ -33,7 +33,7 @@ with open(BOOK_FILE, "r", encoding="utf-8") as book_file:
 
             engine.send_command("ucinewgame\n")
             moves = []
-            engine.setFEN(opening_fen, moves)
+            engine.set_fen(opening_fen, moves)
 
             words = opening_fen.split()
             stm = WHITE if words[-5] == 'w' else BLACK
@@ -43,7 +43,7 @@ with open(BOOK_FILE, "r", encoding="utf-8") as book_file:
 
             score = 0
             while abs(score) < 35:
-                cmd = engine.setFEN(opening_fen, moves)
+                cmd = engine.set_fen(opening_fen, moves)
                 engine.send_command(f"go depth {DEPTH}\n")
                 output_lines = engine.read_until("bestmove")
                 moves.append(output_lines[-1].split()[-1])
@@ -54,7 +54,7 @@ with open(BOOK_FILE, "r", encoding="utf-8") as book_file:
                 score = int(score_info.group(1))
 
                 if len(moves) > 6 and abs(score) < 25 and stm == fens_written % 2:
-                    fen_string = engine.getFEN()
+                    fen_string = engine.get_fen()
                     fens_written += 1
                     print(f"\033[2K\r[{fens_written}] - {fen_string}")
                     output_file.write(f"\n{fen_string}")

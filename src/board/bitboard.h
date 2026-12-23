@@ -206,9 +206,8 @@ static inline void board_move_piece_quietly(bitboard *board, int from, int to)
 	board->piece_arr[from] = EMPTY_PIECE;
 }
 
-void piece_print(char board_array[8][9], uint64_t piece, char print_char);
+void piece_print(char board_array[8][8], uint64_t piece, char print_char);
 void board_print(bitboard *board);
-void values_print(bitboard *board);
 void bitmask_print(uint64_t mask, char fill);
 
 static inline void create_compact_move(move *m, int start_square, int end_square, int promote_to)

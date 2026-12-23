@@ -101,7 +101,7 @@ int main(int argc, char **argv)
 				printf("option name SyzygyProbeLimit type spin default 5 min 3 max 7\n"); //n-man syzygy tablebase.
 				printf("option name SyzygyProbeDepth type spin default 6 min 5 max 32\n"); //Probe syzygy at non-root if at least n depth remaining in search.
 				#ifdef SPSA
-				printf("option name initial_aspiration_margin type spin default %d min 10 max 100\n", initial_aspiration_margin);
+				printf("option name initial_aspiration_margin type spin default %d min 2 max 100\n", initial_aspiration_margin);
 				printf("option name aspiration_margin_mult_factor type spin default %d min 1200 max 3000\n", (int) (aspiration_margin_mult_factor * 1000));
 
 				printf("option name razoring_a type spin default %d min 25 max 250\n", razoring_a);
@@ -111,8 +111,8 @@ int main(int argc, char **argv)
 				printf("option name futility_depth_margin type spin default %d min 25 max 250\n", futility_depth_margin);
 
 
-				printf("option name reverse_futility_margin type spin default %d min 100 max 400\n", reverse_futility_margin);
-				printf("option name reverse_futility_margin_improving type spin default %d min 50 max 200\n", reverse_futility_margin_improving);
+				printf("option name reverse_futility_margin type spin default %d min 25 max 200\n", reverse_futility_margin);
+				printf("option name reverse_futility_margin_improving type spin default %d min 25 max 200\n", reverse_futility_margin_improving);
 
 				//History values most closely affect branching factor and nodecount. Intead of SPSA tuning them with
 				//weather factory, I modify them with a scipy.minimize() script to minimize nodecount at a fixed depth
@@ -136,6 +136,8 @@ int main(int argc, char **argv)
 				printf("option name lmp_improving_b type spin default %d min 500 max 7000\n", (int) (lmp_improving_b * 1000));
 
 				printf("option name stable_eval_margin type spin default %d min 0 max 75\n", stable_eval_margin);
+				printf("option name pseudo_tt_delta type spin default %d min 0 max 16384\n", pseudo_tt_delta);
+
 				#endif
 				printf("uciok\n");
 				fflush(stdout);
@@ -256,6 +258,7 @@ int main(int argc, char **argv)
 					SET_SPA_OPTION_INT(capture_history_penalty_scale)
 					SET_SPA_OPTION_INT(capture_history_penalty_offset)
 					SET_SPA_OPTION_INT(stable_eval_margin)
+					SET_SPA_OPTION_INT(pseudo_tt_delta)
 					SET_SPA_OPTION_FLOAT(lmr_a)
 					SET_SPA_OPTION_FLOAT(lmr_b)
 					SET_SPA_OPTION_FLOAT(lmp_a)

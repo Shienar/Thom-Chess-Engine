@@ -2,30 +2,62 @@ import re
 from scipy.optimize import minimize
 import numpy as np
 from engine_wrapper import EngineProcess
-from fen_loader import getFENList
+from fen_loader import get_fen_list
 import os
+import sys
+
+# Usage: py path/to/script [depth | 12] [fen_count | 64]
 
 ENGINE_PATH = "./target/Thom.exe"
-DEPTH = 8
+DEPTH = 12
+FEN_COUNT = 64
+
+if len(sys.argv) >= 2:
+    DEPTH = max(1, int(sys.argv[1]))
+
+if len(sys.argv) >= 3:
+    FEN_COUNT = max(1, int(sys.argv[2]))
 
 engine = EngineProcess(ENGINE_PATH)
 
 file_dir = os.path.dirname(os.path.abspath(__file__))
 fen_path = os.path.join(file_dir, 'middlegame.epd')
-fen_list = getFENList(fen_path)
+fen_list = get_fen_list(fen_path)[:FEN_COUNT]
 
-values = np.copy(engine.default_history_values)
+print(f"Tuning {len(fen_list)} fens at depth {DEPTH}")
+
+options_list = [
+    "history_bonus_scale",
+    "history_bonus_offset",
+    "history_penalty_scale",
+    "history_penalty_offset",
+
+    "capture_history_bonus_scale",
+    "capture_history_bonus_offset",
+    "capture_history_penalty_scale",
+    "capture_history_penalty_offset",
+]
+
+values = np.array([engine.options[name]["default"] for name in options_list], dtype=np.float32)
 best_values = np.copy(values)
-min_limits = np.clip(values - 50, min=1)
-max_limits = np.clip(values + 50, max=600)
-bounds = [(min, max) for min, max in zip(min_limits, max_limits)]
 
-def testFEN(values, fen):
+# Faster to do smaller search around local minimum.
+min_bounds = np.array([engine.options[name]["min"] for name in options_list], dtype=np.float32)
+max_bounds = np.array([engine.options[name]["max"] for name in options_list], dtype=np.float32)
+bounds = [(min, max) for min, max in zip(min_bounds, max_bounds)]
+
+def dump_detailed_values(names, values, min_values, max_values):
+    for name, value, min_value, max_value in zip(names, values, min_values, max_values):
+        print(f"{name:<35} == {value:<7} in range [ {min_value:<7}, {max_value:>7} ]")
+dump_detailed_values(options_list, best_values, min_bounds, max_bounds)
+
+
+def test_fen(values, fen):
     global engine
 
-    engine.updateHistories(values)
+    engine.update_values(options_list, values)
     engine.send_command("ucinewgame\n")
-    engine.setFEN(fen)
+    engine.set_fen(fen)
     engine.send_command(f"go depth {DEPTH}\n")
 
     output_lines = engine.read_until("bestmove")
@@ -36,7 +68,6 @@ def testFEN(values, fen):
     nodecount_info = nodes_regex.search(output_lines[-2])
     if nodecount_info:
         nodes = int(nodecount_info.group(1))
-
     return nodes
 
 lowest_nodecount = 0
@@ -62,7 +93,7 @@ def get_node_count(values, func):
     return nodes
 
 iteration = 0
-lowest_nodecount = get_node_count(best_values, testFEN)
+lowest_nodecount = get_node_count(best_values, test_fen)
 rng = np.random.default_rng()
 print(f"Default values: {values} reached a nodecount of {lowest_nodecount:,}\n")
 while True:
@@ -71,7 +102,7 @@ while True:
     result = minimize(
         get_node_count,
         values,
-        args=testFEN,
+        args=test_fen,
         method='Powell',
         bounds=bounds,
         options={
@@ -84,7 +115,5 @@ while True:
     if pre_nodecount <= lowest_nodecount:
         break
 
-    min_limits = np.clip(rounded_values - 50, min=1)
-    max_limits = np.clip(rounded_values + 50, max=600)
-    bounds = [(min, max) for min, max in zip(min_limits, max_limits)]
     values = best_values[:]
+dump_detailed_values(options_list, best_values, min_bounds, max_bounds)

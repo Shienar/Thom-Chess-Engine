@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <inttypes.h>
 
+int pseudo_tt_delta = 7000;
+
 // All "" end up pointing to the same address.
 //[0] amd [PIECE] indexes are the only ones that expect usage.
 char *promote_symbols[16] = {
@@ -394,6 +396,8 @@ void score_moves(move_iterator *iter, int start_index, int count)
 	bitboard *board = iter->board;
 	thread_context *context = iter->context;
 
+	uint8_t excluded_exists = 0;
+
 	for (int i = start_index; i < start_index + count; i++) {
 		int current_piece = (board->piece_arr[iter->move_list[i].start_square]);
 		int captured_piece = (board->piece_arr[iter->move_list[i].end_square]);
@@ -408,8 +412,10 @@ void score_moves(move_iterator *iter, int start_index, int count)
 		if (iter->move_list[i].raw == iter->excluded_move.raw ||
 			iter->move_list[i].raw == iter->tt_move.raw ||
 			iter->move_list[i].raw == iter->killer1_move.raw ||
-			iter->move_list[i].raw == iter->killer2_move.raw)
+			iter->move_list[i].raw == iter->killer2_move.raw) {
 				iter->move_scores[i] = INT16_MIN;
+				excluded_exists = 1;
+			}
 		else if (is_capture || iter->move_list[i].promote_to) {
 			int see_value = static_exchange_evaluation(board, iter->move_list[i]);
 			int history_bonus = get_capture_history_offset(context, current_piece, iter->move_list[i].end_square, captured_piece);
@@ -423,6 +429,23 @@ void score_moves(move_iterator *iter, int start_index, int count)
 			else if (iter->followup_move.raw && iter->move_list[i].raw == iter->followup_move.raw)
 				iter->move_scores[i] = _min(iter->move_scores[i] + FOLLOWUPMOVE_BONUS, MAX_HISTORY_SCORE + 1);
 		}
+	}
+
+	//Pseudo-TT moves are only used when there are no TT or excluded moves.
+	if (start_index == 0 && !excluded_exists) {
+		uint8_t largest_index = 0, second_largest_index = 0;
+		for (int i = start_index; i < start_index + count; i++) {
+
+			if (iter->move_scores[i] >= iter->move_scores[largest_index]) {
+				second_largest_index = largest_index;
+				largest_index = i;
+			} else if (iter->move_scores[i] >= iter->move_scores[second_largest_index]) {
+				second_largest_index = i;
+			}
+		}
+
+		if (iter->move_scores[largest_index] - iter->move_scores[second_largest_index] > pseudo_tt_delta)
+			iter->pseudo_tt_move = iter->move_list[largest_index];
 	}
 }
 

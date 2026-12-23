@@ -6,6 +6,7 @@
 #define GET_NOISY_MOVES 1 //Captures + Direct Checks + Promotions
 #define GET_QUIET_MOVES 2
 
+extern int pseudo_tt_delta;
 #define ITER_STAGE_TT 0
 #define ITER_STAGE_GET_NOISY 1
 #define ITER_STAGE_GOOD_NOISY 2

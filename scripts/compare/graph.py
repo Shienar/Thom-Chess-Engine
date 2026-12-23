@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 import math
 
-# Usage : 
+# Usage :
 # fastchess.exe <args> | py graph.py
 # OR
 # bash fastchess_script.sh | py graph.py
@@ -84,16 +84,16 @@ def update_graph(frame):
             ani.event_source.stop()
         return
     last_seen_length = len(games_played)
-    
+
     with data_lock:
         ax.cla()
 
         x = list(games_played)
         y_elo = list(elo_values)
         y_err_elo = list(elo_errors)
-        
+
         ax.plot(x, y_elo, color='b', marker='o', markersize=5, linewidth=2, label="Elo Delta")
-    
+
         elo_lower = [y - err for y, err in zip(y_elo, y_err_elo)]
         elo_upper = [y + err for y, err in zip(y_elo, y_err_elo)]
         ax.fill_between(x, elo_lower, elo_upper, color='b', alpha=0.15, label="Confidence Interval")

@@ -38,6 +38,7 @@ typedef struct move_iterator {
 
 	move excluded_move;
 	move tt_move;
+	move pseudo_tt_move; // Singular non-tt move.
 	move killer1_move;
 	move killer2_move;
 	move countermove;

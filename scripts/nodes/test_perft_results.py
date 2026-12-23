@@ -1,4 +1,4 @@
-from fen_loader import getFENList
+from fen_loader import get_fen_list
 from engine_wrapper import EngineProcess
 import re
 import os
@@ -11,13 +11,13 @@ engine = EngineProcess(ENGINE_PATH)
 
 file_dir = os.path.dirname(os.path.abspath(__file__))
 fen_path = os.path.join(file_dir, 'standard.epd')
-fen_list = getFENList(fen_path)
+fen_list = get_fen_list(fen_path)
 
 nodes_regex  = re.compile(r"(\d+)")
 fail_count = 0
 for index, info in enumerate(fen_list):
     print(f"\033[2K\rSearching FEN {index + 1}/{len(fen_list)}", end='')
-    engine.setFEN(info.fen_string)
+    engine.set_fen(info.fen_string)
 
     for depth, expectedOutput in enumerate(info.perft_results):
         if expectedOutput != 0 and expectedOutput <= MAX_NODES and depth >= MIN_DEPTH and depth <= MAX_DEPTH :

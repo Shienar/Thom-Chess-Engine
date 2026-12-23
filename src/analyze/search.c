@@ -525,14 +525,21 @@ int principal_variation_search(thread_context *context, int alpha, int beta, int
 			}
 
 			//Singular Extension
-			if (tt_hit && depth >= singular_extension_depth && current_move->raw == tt_move->raw && old_tt_entry.depth >= depth - 3 &&
-				old_tt_entry.node_type != NODE_BOUND_UPPER && !context->excluded_move[ply].raw && ply > 0) {
-				RECORD_SEARCH(context->singular_searches++;);
+			if (depth >= singular_extension_depth && ply > 0 &&
+				!context->excluded_move[ply].raw &&
+				(current_move->raw == iter->pseudo_tt_move.raw ||
+				(tt_hit && current_move->raw == tt_move->raw && old_tt_entry.depth >= depth - 3 && old_tt_entry.node_type != NODE_BOUND_UPPER))) {
+
+				RECORD_SEARCH(
+					context->singular_searches++;
+					if (current_move->raw == iter->pseudo_tt_move.raw)
+						context->singular_from_pseudo++;
+				);
 
 				int s_beta = old_tt_entry.evaluation - 3 * depth;
 				int s_depth = depth / 2 + 1;
 
-				context->excluded_move[ply] = *tt_move;
+				context->excluded_move[ply].raw = current_move->raw;
 				int singular_score = principal_variation_search(context, s_beta - 1, s_beta, s_depth, ply, &child_pv, 0, cut_node);
 
 				context->excluded_move[ply].raw = 0;
@@ -1031,9 +1038,6 @@ THREAD_RETURN calculate_best_move(THREAD_PARAM param)
 		iteration_nodes[current_depth - 1] = (current_depth > 0) ? context->counted_nodes - iteration_nodes[current_depth - 1] : context->counted_nodes;
 		if (context->counted_nodes + iteration_nodes[current_depth - 1] > context->hard_max_nodes / thread_count)
 			break;
-
-		if (context->start_time && abs(context->score) >= MIN_MATE_SCORE)
-			context->soft_end_time -= 0.5 * (context->soft_end_time - cur_time);
 	}
 
 	if (helper_thread_count > 0) {
@@ -1087,6 +1091,7 @@ THREAD_RETURN calculate_best_move(THREAD_PARAM param)
 	printf("\t%-25s %10s\n", "TT Fills:", comma_delimit_number(buf, context->tt->fills));
 	printf("\n");
 	printf("\t%-25s %18s\n", "Singular Searches:", comma_delimit_number(buf, context->singular_searches));
+	printf("\t%-25s %18s (%05.2f%%)\n", "From Pseudo TT:", comma_delimit_number(buf, context->singular_from_pseudo), (100.0 * context->singular_from_pseudo) / context->singular_searches);
 	printf("\t%-25s %18s (%05.2f%%)\n", "Single Extensions:", comma_delimit_number(buf, context->single_extensions), (100.0 * context->single_extensions) / context->singular_searches);
 	printf("\t%-25s %18s (%05.2f%%)\n", "Double Extensions:", comma_delimit_number(buf, context->double_extensions), (100.0 * context->double_extensions) / context->singular_searches);
 	printf("\t%-25s %18s (%05.2f%%)\n", "Triple Extensions:", comma_delimit_number(buf, context->triple_extensions), (100.0 * context->triple_extensions) / context->singular_searches);
