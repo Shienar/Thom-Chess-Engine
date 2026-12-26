@@ -329,7 +329,7 @@ int static_exchange_evaluation(bitboard *board, move m)
 	if (captured_piece == EMPTY_PIECE && ISPAWN(piece) && m.end_square == board->ep_square)
 		captured_piece = FLIP_COLOR(piece);
 
-	int side = COLOR(piece);
+	int attacker_side = COLOR(piece);
 
 	//Handle the initial capture
 	int gain = piece_values_see[captured_piece];
@@ -351,10 +351,14 @@ int static_exchange_evaluation(bitboard *board, move m)
 	attackers |= (bishop_moves(0, occupied, m.end_square) & bishopqueen) | (rook_moves(0, occupied, m.end_square) & rookqueen);
 	attackers &= occupied;
 
-	side = FLIP_COLOR(side);
+	// For an illegal king capture, give it a negative SEE score so that it will be looked at last from search.
+	if (ISKING(piece) && (attackers & board->pieces_side[FLIP_COLOR(attacker_side)]))
+		return -4096;
+
+	attacker_side = FLIP_COLOR(attacker_side);
 
 	int attacker_square = 0;
-	int attacker_piece;
+	int attacker_piece = EMPTY_PIECE;
 
 	captured_piece = piece;
 
@@ -363,10 +367,10 @@ int static_exchange_evaluation(bitboard *board, move m)
 		gain = -gain;
 
 		//side runs out of attackers
-		if (!(board->pieces_side[side] & attackers))
-			return side == board->turn ? gain : -gain;
+		if (!(board->pieces_side[attacker_side] & attackers))
+			return attacker_side == board->turn ? gain : -gain;
 
-		for (int pc = side; pc < PIECE_COUNT; pc += 2) {
+		for (int pc = attacker_side; pc < PIECE_COUNT; pc += 2) {
 			uint64_t attacking_pieces_of_type = attackers & board->pieces[pc];
 
 			if (attacking_pieces_of_type) {
@@ -376,18 +380,23 @@ int static_exchange_evaluation(bitboard *board, move m)
 			}
 		}
 
+		// Block illegal king captures. Return early
+		if (ISKING(attacker_piece) && (attackers & board->pieces_side[FLIP_COLOR(attacker_side)])) {
+			return (attacker_side == board->turn) ? gain : -gain;
+		}
+
 		gain += piece_values_see[captured_piece];
 		captured_piece = attacker_piece;
 
 		//side fails to find a capture that maintains a positive SEE.
 		if (gain < 0)
-			return (side == board->turn) ? gain : -gain;
+			return (attacker_side == board->turn) ? gain : -gain;
 
 		occupied &= ~(1ull << (attacker_square));
 		attackers |= (bishop_moves(0, occupied, m.end_square) & bishopqueen) | (rook_moves(0, occupied, m.end_square) & rookqueen);
 		attackers &= occupied;
 
-		side = FLIP_COLOR(side);
+		attacker_side = FLIP_COLOR(attacker_side);
 	}
 }
 
@@ -409,17 +418,18 @@ void score_moves(move_iterator *iter, int start_index, int count)
 		}
 		int is_capture = captured_piece != EMPTY_PIECE || is_ep;
 
-		if (iter->move_list[i].raw == iter->excluded_move.raw ||
-			iter->move_list[i].raw == iter->tt_move.raw ||
-			iter->move_list[i].raw == iter->killer1_move.raw ||
+		if (iter->move_list[i].raw == iter->excluded_move.raw 	||
+			iter->move_list[i].raw == iter->tt_move.raw 		||
+			iter->move_list[i].raw == iter->killer1_move.raw 	||
 			iter->move_list[i].raw == iter->killer2_move.raw) {
 				iter->move_scores[i] = INT16_MIN;
 				excluded_exists = 1;
-			}
-		else if (is_capture || iter->move_list[i].promote_to) {
+		} else if (is_capture || iter->move_list[i].promote_to) {
 			int see_value = static_exchange_evaluation(board, iter->move_list[i]);
 			int history_bonus = get_capture_history_offset(context, current_piece, iter->move_list[i].end_square, captured_piece);
 
+			// This worked well at the time when I implemented Static Exchange Evaluation, but it is on the to-do list for a rework.
+			// Pseudo-TT moves make the 10,000 seperation buffer a tunable parameter.
 			iter->move_scores[i] = ((see_value >= 0) ? 10000 : -10000) + see_value + history_bonus;
 		} else {
 			iter->move_scores[i] = get_history_value(context, board->turn, current_piece, iter->move_list[i].end_square);
@@ -431,9 +441,10 @@ void score_moves(move_iterator *iter, int start_index, int count)
 		}
 	}
 
-	//Pseudo-TT moves are only used when there are no TT or excluded moves.
+	//Pseudo-TT moves are only used when there are no TT, killer, or excluded moves.
 	if (start_index == 0 && !excluded_exists) {
 		uint8_t largest_index = 0, second_largest_index = 0;
+
 		for (int i = start_index; i < start_index + count; i++) {
 
 			if (iter->move_scores[i] >= iter->move_scores[largest_index]) {
@@ -456,9 +467,6 @@ int16_t select_next_best_move(move_iterator *iter, uint8_t start_index, uint8_t 
 
 	int best_index = -1;
 	int max_score_remaining = INT16_MIN;
-
-	best_index = -1;
-	max_score_remaining = INT16_MIN;
 
 	//Select highest remaining move from those not chosen yet.
 	for (uint8_t j = start_index + *searched_count; j < max_count; j++) {

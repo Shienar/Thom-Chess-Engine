@@ -16,7 +16,7 @@ rm -f fastchess.log config.json
 fastchess.exe -engine cmd="$ENGINE_ONE" name=$ENGINE_ONE_NAME                           \
                 -engine cmd="$ENGINE_TWO" name=$ENGINE_TWO_NAME                         \
                 -each tc=8+0.08                                                         \
-                -each option.Hash=4                                                     \
+                -each option.Hash=128                                                   \
                 -each option.SyzygyPath=C:/Syzygy                                       \
                 -rounds 1000                                                            \
                 -repeat                                                                 \

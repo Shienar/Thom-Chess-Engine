@@ -253,11 +253,7 @@ void load_fen_string_to_board(bitboard *board, const char *fen_string, repetitio
 	for (int sq = 0; sq < 64; sq++)
 		board->piece_arr[sq] = EMPTY_PIECE;
 	memset(board->pieces, 0, sizeof(board->pieces));
-
-	for (int pc = 0; pc < PIECE_COUNT; pc++)
-		board->pieces[pc] = 0;
-	for (int side = 0; side < 2; side++)
-		board->pieces_side[side] = 0;
+	memset(board->pieces_side, 0, sizeof(board->pieces_side));
 
 	for (int row = 0; row < ROW_COUNT; row++) {
 		if (board_strings[row][0] != '8') {
@@ -316,9 +312,9 @@ void load_fen_string_to_board(bitboard *board, const char *fen_string, repetitio
 			}
 		}
 	}
-	for (int pc = 0; pc < PIECE_COUNT; pc += 2)
+	for (int pc = WHITE_PAWN; pc < PIECE_COUNT; pc += 2)
 		board->pieces_side[WHITE] |= board->pieces[pc];
-	for (int pc = 1; pc < PIECE_COUNT; pc += 2)
+	for (int pc = BLACK_PAWN; pc < PIECE_COUNT; pc += 2)
 		board->pieces_side[BLACK] |= board->pieces[pc];
 	board->pieces_all = board->pieces_side[BLACK]|board->pieces_side[WHITE];
 
