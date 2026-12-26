@@ -223,7 +223,7 @@ int quiescent_search(thread_context *context, int alpha, int beta, int ply, int 
 			context->move_stack[ply] = *current_move;
 
 			//SEE pruning
-			if (!next_board->in_check && iter->move_scores[iter->selected_index] < 0)
+			if (!cur_board->in_check && !next_board->in_check && iter->move_scores[iter->selected_index] < 0)
 				continue;
 
 			valid_moves_visited++;
