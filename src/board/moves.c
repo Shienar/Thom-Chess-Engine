@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <inttypes.h>
 
-int pseudo_tt_delta = 7000;
+int pseudo_tt_delta = 7500;
 
 // All "" end up pointing to the same address.
 //[0] amd [PIECE] indexes are the only ones that expect usage.
@@ -428,9 +428,9 @@ void score_moves(move_iterator *iter, int start_index, int count)
 			int see_value = static_exchange_evaluation(board, iter->move_list[i]);
 			int history_bonus = get_capture_history_offset(context, current_piece, iter->move_list[i].end_square, captured_piece);
 
-			// This worked well at the time when I implemented Static Exchange Evaluation, but it is on the to-do list for a rework.
-			// Pseudo-TT moves make the 10,000 seperation buffer a tunable parameter.
-			iter->move_scores[i] = ((see_value >= 0) ? 10000 : -10000) + see_value + history_bonus;
+			// Captures and direct checks get evaluated in same noisy-move group.
+			// Quiet checks have scores in [-16384, 16384] range. Captures have move scores ordered above or below that range depending on SEE eval.
+			iter->move_scores[i] = ((see_value >= 0) ? 23000 : -23000) + see_value + history_bonus;
 		} else {
 			iter->move_scores[i] = get_history_value(context, board->turn, current_piece, iter->move_list[i].end_square);
 
@@ -635,7 +635,9 @@ move *iterate_next_move(move_iterator *iter)
 	case ITER_STAGE_GOOD_NOISY:
 		iter->selected_index = select_next_best_move(iter, 0, &iter->visited_good, iter->count);
 		if (iter->selected_index != -1) {
-			if (iter->move_scores[iter->selected_index] >= 0) {
+			// Direct checks are noisy moves. They can have a subzero history, but that doesn't mean that they have a subzero SEE.
+			// Moves with a subzero SEE have an offset to make their move score less than the MAX_HISTORY_SCORE
+			if (iter->move_scores[iter->selected_index] >= -MAX_HISTORY_SCORE) {
 				returned_move = &iter->move_list[iter->selected_index];
 				break;
 			}
