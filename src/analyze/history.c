@@ -3,15 +3,15 @@
 #include "analyze/search.h"
 #include <stdlib.h>
 
-int history_bonus_scale = 226;
-int history_bonus_offset = 155;
-int history_penalty_scale = 405;
-int history_penalty_offset = 194;
+int history_bonus_scale = 144;
+int history_bonus_offset = 174;
+int history_penalty_scale = 396;
+int history_penalty_offset = 251;
 
-int capture_history_bonus_scale = 346;
-int capture_history_bonus_offset = 121;
-int capture_history_penalty_scale = 456;
-int capture_history_penalty_offset = 169;
+int capture_history_bonus_scale = 282;
+int capture_history_bonus_offset = 202;
+int capture_history_penalty_scale = 414;
+int capture_history_penalty_offset = 177;
 
 void update_killer_moves(thread_context *context, move current_move, int ply)
 {

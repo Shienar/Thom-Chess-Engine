@@ -115,8 +115,8 @@ int main(int argc, char **argv)
 				printf("option name reverse_futility_margin_improving type spin default %d min 25 max 200\n", reverse_futility_margin_improving);
 
 				//History values most closely affect branching factor and nodecount. Intead of SPSA tuning them with
-				//weather factory, I modify them with a scipy.minimize() script to minimize nodecount at a fixed depth
-				//across a perft suite, then verify the results with a SPRT, which is a much faster tuning method.
+				//weather factory, I texel tune them to minimize nodecount, then verify the results with a SPRT,
+				// which is a much faster tuning method.
 				printf("option name history_bonus_scale type spin default %d min 1 max 600\n", history_bonus_scale);
 				printf("option name history_bonus_offset type spin default %d min 1 max 600\n", history_bonus_offset);
 				printf("option name history_penalty_scale type spin default %d min 1 max 600\n", history_penalty_scale);
